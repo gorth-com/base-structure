@@ -181,3 +181,9 @@ References:
 - [Session management](https://better-auth.com/docs/concepts/session-management)
 - [OAuth Provider](https://better-auth.com/docs/plugins/oauth-provider)
 - [Electron integration](https://better-auth.com/docs/integrations/electron)
+
+The server helpers delegate OAuth protocol operations to public `better-auth/oauth2`
+exports, including `verifyAccessTokenRequest`, `clientCredentialsTokenRequest`,
+`parseAccessTokenAuthorization` and `mergeScopes`. Host-specific claim, continuity,
+freshness and durable replay policy remain explicit. `better-auth` is supplied by
+the host as a peer; do not instantiate a second authentication engine in this package.

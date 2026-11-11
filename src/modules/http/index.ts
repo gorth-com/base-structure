@@ -11,3 +11,5 @@ export { createFetcher } from "@/modules/http/fetcher";
 export type { FetcherOptions } from "@/modules/http/fetcher";
 export { toWebResponse } from "@/modules/http/response";
 export type { WebResponseOptions } from "@/modules/http/response";
+export { ServiceError, serviceFailure } from "@/modules/http/failure";
+export type { ServiceFailure } from "@/modules/http/failure";

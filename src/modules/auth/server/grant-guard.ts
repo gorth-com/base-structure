@@ -1,8 +1,6 @@
 import { AuthError } from "@/modules/auth/interface";
-import type {
-  AuthSessionBinding,
-  SessionGrantGuardOptions,
-} from "@/utils/interface";
+import { assertSessionContinuity } from "@/modules/auth/server/claims";
+import type { AuthSessionBinding, SessionGrantGuardOptions } from "@/utils/interface";
 
 /** Surround SDK getAccessToken/proxy operations; never implement token refresh here. */
 export function createSessionGrantGuard(options: SessionGrantGuardOptions) {
@@ -16,14 +14,10 @@ export function createSessionGrantGuard(options: SessionGrantGuardOptions) {
       !value ||
       [value.id, value.userId, value.subject].some(
         (identifier) =>
-          typeof identifier !== "string" ||
-          !identifier ||
-          identifier.length > 255,
+          typeof identifier !== "string" || !identifier || identifier.length > 255,
       ) ||
       (value.sid !== undefined &&
-        (typeof value.sid !== "string" ||
-          !value.sid ||
-          value.sid.length > 255)) ||
+        (typeof value.sid !== "string" || !value.sid || value.sid.length > 255)) ||
       !Number.isSafeInteger(value.expiresAt) ||
       value.expiresAt <= time
     )
@@ -44,13 +38,7 @@ export function createSessionGrantGuard(options: SessionGrantGuardOptions) {
         const result = await operation(before);
         signal?.throwIfAborted();
         const after = await read();
-        if (
-          before.id !== after.id ||
-          before.userId !== after.userId ||
-          before.subject !== after.subject ||
-          before.sid !== after.sid
-        )
-          throw new AuthError("rejected");
+        assertSessionContinuity(before, after);
         signal?.throwIfAborted();
         return result;
       } catch (error) {

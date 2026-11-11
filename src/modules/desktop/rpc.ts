@@ -1,8 +1,5 @@
 import { waitForAuthOperation } from "@/modules/auth/client/retry";
-import type {
-  DesktopRpcPolicy,
-  DesktopRpcResponse,
-} from "@/modules/desktop/interface";
+import type { DesktopRpcPolicy, DesktopRpcResponse } from "@/modules/desktop/interface";
 import { formatRpcFailure } from "@/utils/formatter";
 import type {
   DesktopRpcHandlerOptions,
@@ -10,7 +7,7 @@ import type {
 } from "@/utils/interface";
 import { z } from "zod";
 
-function rpcPolicy(options: DesktopRpcPolicy) {
+export function resolveDesktopRpcPolicy(options: DesktopRpcPolicy = {}) {
   const origin = options.origin ?? "https://desktop.invalid";
   const endpoint = options.endpoint ?? "/trpc";
   const maxUrlLength = options.maxUrlLength ?? 2_000_000;
@@ -23,14 +20,13 @@ function rpcPolicy(options: DesktopRpcPolicy) {
     !/^\/[a-zA-Z][a-zA-Z0-9/-]*$/.test(endpoint) ||
     endpoint.endsWith("/") ||
     ![maxUrlLength, maxBodyBytes, maxResponseBytes].every(
-      (value) =>
-        Number.isSafeInteger(value) && value > 0 && value <= 16_000_000,
+      (value) => Number.isSafeInteger(value) && value > 0 && value <= 16_000_000,
     )
   )
     throw new TypeError("Invalid desktop RPC policy");
   return { origin, endpoint, maxUrlLength, maxBodyBytes, maxResponseBytes };
 }
-function requestSchema(policy: ReturnType<typeof rpcPolicy>) {
+function requestSchema(policy: ReturnType<typeof resolveDesktopRpcPolicy>) {
   return z
     .object({
       url: z
@@ -66,11 +62,9 @@ function requestSchema(policy: ReturnType<typeof rpcPolicy>) {
 
 /** Main-process packet validation. Supply tRPC's fetchRequestHandler as handle. */
 export function createDesktopRpcHandler(options: DesktopRpcHandlerOptions) {
-  const policy = rpcPolicy(options);
+  const policy = resolveDesktopRpcPolicy(options);
   const schema = requestSchema(policy);
-  return async function handleRpcRequest(
-    input: unknown,
-  ): Promise<DesktopRpcResponse> {
+  return async function handleRpcRequest(input: unknown): Promise<DesktopRpcResponse> {
     const parsed = schema.safeParse(input);
     if (!parsed.success)
       return formatRpcFailure(
@@ -130,7 +124,7 @@ async function boundedResponseText(response: Response, limit: number) {
 
 /** No network request: URL is protocol metadata passed to app-owned trusted IPC. */
 export function createDesktopRpcTransport(options: DesktopRpcTransportOptions) {
-  const policy = rpcPolicy(options);
+  const policy = resolveDesktopRpcPolicy(options);
   const schema = requestSchema(policy);
   return async function rpcFetch(
     input: string | URL | Request,
@@ -145,10 +139,7 @@ export function createDesktopRpcTransport(options: DesktopRpcTransportOptions) {
     const body =
       init?.body ??
       (input instanceof Request && method === "POST"
-        ? await boundedResponseText(
-            new Response(input.body),
-            policy.maxBodyBytes,
-          )
+        ? await boundedResponseText(new Response(input.body), policy.maxBodyBytes)
         : undefined);
     if (body !== undefined && typeof body !== "string")
       throw new TypeError("Desktop RPC body must be text");
@@ -171,12 +162,9 @@ export function createDesktopRpcTransport(options: DesktopRpcTransportOptions) {
       new TextEncoder().encode(result.body).length > policy.maxResponseBytes
     )
       throw new TypeError("Invalid desktop RPC response");
-    return new Response(
-      [204, 205, 304].includes(result.status) ? null : result.body,
-      {
-        status: result.status,
-        headers: { "content-type": "application/json" },
-      },
-    );
+    return new Response([204, 205, 304].includes(result.status) ? null : result.body, {
+      status: result.status,
+      headers: { "content-type": "application/json" },
+    });
   };
 }

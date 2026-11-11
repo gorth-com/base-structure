@@ -15,3 +15,11 @@ export {
   shortcutIdentity,
 } from "@/modules/desktop/shortcut";
 export type { ShortcutPolicy } from "@/modules/desktop/shortcut";
+export {
+  releaseVersion,
+  isNewerRelease,
+  parseRelease,
+} from "@/modules/desktop/release";
+export { proxySettingsSchema, electronProxyConfig } from "@/modules/desktop/proxy";
+export type { ProxySettings } from "@/modules/desktop/proxy";
+export { resolveDesktopRpcPolicy } from "@/modules/desktop/rpc";

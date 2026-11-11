@@ -1,6 +1,6 @@
 {
   "name": "@gorth-io/structure",
-  "version": "0.0.0-alpha.7",
+  "version": "0.0.0-alpha.10",
   "description": "TypeScript infrastructure for HTTP clients, authentication coordination, Supabase, and database integrations in the gorth-io ecosystem.",
   "type": "module",
   "author": "Gorthenburg",
@@ -39,6 +39,11 @@
   },
   "packageManager": "bun@1.4.4",
   "exports": {
+    "./modules/database": {
+      "types": "./dist/modules/database/index.d.ts",
+      "import": "./dist/modules/database/index.js",
+      "require": "./dist/modules/database/index.cjs"
+    },
     "./utils/*": {
       "types": "./dist/utils/*.d.ts",
       "import": "./dist/utils/*.js",
@@ -109,6 +114,9 @@
   },
   "typesVersions": {
     "*": {
+      "modules/database": [
+        "dist/modules/database/index.d.ts"
+      ],
       "utils/*": [
         "dist/utils/*.d.ts"
       ],
@@ -145,7 +153,7 @@
     "build": "tsdown --minify",
     "prepack": "bun run build",
     "verify": "bun verify",
-    "dev": "tsdown --format esm,cjs --dts --out-dir dist --watch",
+    "dev": "tsdown --format esm,cjs --dts --out-dir dist --watch --no-clean",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
@@ -158,33 +166,33 @@
     "@ably/ai-transport": "^0.11.0",
     "@ably/chat": "^2.0.0",
     "@ably/spaces": "^0.6.0",
-    "@supabase/postgrest-js": "^2.118.0",
+    "@supabase/postgrest-js": "^2.119.0",
     "@supabase/server": "^1.9.2",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.118.0",
+    "@supabase/supabase-js": "^2.119.0",
     "ably": "^2.30.0",
-    "axios": "^1.21.0",
+    "axios": "^1.21.1",
     "graphql": "^16.14.2",
     "graphql-request": "^7.4.0",
     "graphql-tag": "^2.12.7",
-    "jose": "^6.2.15",
+    "jose": "^6.2.17",
     "pg": "^8.23.1",
-    "postgres": "^4.0.0",
+    "postgres": "^4.1.1",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
-    "better-auth": "1.7.16",
+    "better-auth": "1.7.21",
     "eslint": "^9.39.5",
-    "prettier": "^3.9.10",
-    "tsdown": "^0.23.5",
+    "prettier": "^3.10.0",
+    "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.0"
   },
   "peerDependencies": {
-    "better-auth": "^1.7.16"
+    "better-auth": "^1.7.21"
   }
 }

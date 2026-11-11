@@ -33,3 +33,40 @@ export type {
   AuthRevocation,
   AuthRevocationIdentity,
 } from "@/utils/interface";
+export {
+  createBearerVerifier,
+  authFailure,
+  normalizeAuthError,
+} from "@/modules/auth/server/bearer";
+export type { BearerVerifierOptions, AuthFailure } from "@/modules/auth/server/bearer";
+export {
+  authSubjectSchema,
+  oauthUserInfoSchema,
+  assertAccessTokenClaims,
+  assertTokenContinuity,
+  assertSessionContinuity,
+  mapOAuthUserProfile,
+} from "@/modules/auth/server/claims";
+export type {
+  OAuthUserInfo,
+  AccessTokenClaimPolicy,
+} from "@/modules/auth/server/claims";
+export { createOAuthProviderConfig } from "@/modules/auth/server/provider";
+export type { OAuthProviderConfigOptions } from "@/modules/auth/server/provider";
+export { createUserInfoCache } from "@/modules/auth/server/user-info";
+export type { UserInfoCacheOptions } from "@/modules/auth/server/user-info";
+export { createAtomicProofStorage, createAtomicDpopReplayStore } from "@/modules/auth/server/proof";
+export type {
+  AtomicProofReservation,
+  AtomicProofStorageOptions,
+  AtomicDpopReplayStoreOptions,
+} from "@/modules/auth/server/proof";
+export {
+  createMachineTokenRequest,
+  parseMachineToken,
+  machineTokenSchema,
+} from "@/modules/auth/server/machine";
+export type {
+  MachineTokenRequestOptions,
+  MachineToken,
+} from "@/modules/auth/server/machine";

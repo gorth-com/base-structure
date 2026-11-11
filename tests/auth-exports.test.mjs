@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+
+const require = createRequire(import.meta.url);
+const entries = {
+  "modules/auth/server": [
+    "createBearerVerifier",
+    "createOAuthProviderConfig",
+    "createUserInfoCache",
+    "createAtomicProofStorage",
+    "createAtomicDpopReplayStore",
+    "createMachineTokenRequest",
+  ],
+  "modules/http": ["serviceFailure", "ServiceError"],
+  "modules/database": ["createDatabasePoolFactory", "parseDatabasePoolOptions"],
+  "modules/database/postgres": ["createPostgresPool"],
+  "modules/desktop": ["parseRelease", "electronProxyConfig", "resolveDesktopRpcPolicy"],
+  "utils/normalization": [
+    "parseHttpEndpoint",
+    "parseByteCount",
+    "parseEpochMilliseconds",
+  ],
+};
+for (const [entry, names] of Object.entries(entries)) {
+  test(`published ESM/CJS entry ${entry}`, async () => {
+    const esm = await import(`@gorth-io/structure/${entry}`);
+    const cjs = require(`@gorth-io/structure/${entry}`);
+    for (const name of names) {
+      assert.equal(typeof esm[name], "function", `ESM ${name}`);
+      assert.equal(typeof cjs[name], "function", `CJS ${name}`);
+    }
+  });
+}
+test("the native Better Auth SDK stays external and blocked barrels remain blocked", async () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  );
+  assert.equal(manifest.exports["./cores/auth"], null);
+  assert.equal(manifest.exports["./cores/auth/*"], null);
+  assert.equal(manifest.dependencies["better-auth"], undefined);
+  assert.equal(typeof manifest.peerDependencies["better-auth"], "string");
+  const verifier = readFileSync(new URL("../dist/modules/auth/server/bearer.js", import.meta.url), "utf8");
+  assert.match(verifier, /from\s*["']better-auth\/oauth2["']/);
+  await assert.rejects(import("@gorth-io/structure/cores/auth/client"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+});
