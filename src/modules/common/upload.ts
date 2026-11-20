@@ -13,7 +13,7 @@ export function createCommonUploadUtils(
     },
     upsert({ bucket, path, fileBody, options }: UploadInput) {
       return client.storage.from(bucket).upload(path, fileBody, {
-        ...(options ?? {}),
+        ...options,
         upsert: true,
       } as any);
     },

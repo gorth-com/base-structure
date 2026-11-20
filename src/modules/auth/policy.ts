@@ -70,6 +70,7 @@ export function resolveReturnPath(value: string = "/"): string {
     value.length > 2048 ||
     !value.startsWith("/") ||
     value.startsWith("//") ||
+    // oxlint-disable-next-line no-control-regex -- Reject control characters in redirect paths.
     /[\\\u0000-\u0020\u007f]/.test(value)
   )
     throw new AuthError("rejected");

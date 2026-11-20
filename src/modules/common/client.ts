@@ -14,7 +14,7 @@ export function createCommonBrowserClient<
   options?: SupabaseClientOptions<SchemaName>,
 ) {
   return createBrowserClient<Database, SchemaName>(url, publishableKey, {
-    ...(options ?? {}),
+    ...options,
   });
 }
 
