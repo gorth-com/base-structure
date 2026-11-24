@@ -1,6 +1,6 @@
 {
   "name": "@gorth-com/structure",
-  "version": "0.0.0-alpha.11",
+  "version": "0.0.0-alpha.12",
   "description": "TypeScript infrastructure for HTTP clients, authentication coordination, Supabase, and database integrations in the gorth-io ecosystem.",
   "type": "module",
   "author": "Gorthenburg",
@@ -164,7 +164,7 @@
     "test:exports": "node --test tests/auth-exports.test.mjs"
   },
   "dependencies": {
-    "@ably/ai-transport": "^1.0.0",
+    "@ably/ai-transport": "^1.1.0",
     "@ably/chat": "^2.0.0",
     "@ably/spaces": "^0.6.0",
     "@supabase/postgrest-js": "^2.119.2",
@@ -185,8 +185,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
-    "better-auth": "1.7.26",
-    "oxlint": "^1.94.0",
+    "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
@@ -194,6 +193,6 @@
     "vitest": "^5.1.1"
   },
   "peerDependencies": {
-    "better-auth": "^1.7.26"
+    "better-auth": "^1.7.27"
   }
 }
