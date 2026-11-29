@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 concurrency:
@@ -56,6 +56,8 @@ jobs:
       - name: Publish and update tags
         shell: bash
         run: |
+          set -euo pipefail
+
           NAME=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
           ACCESS=$(node -p "require('./package.json').publishConfig.access")
@@ -67,3 +69,33 @@ jobs:
 
           npm dist-tag add "$NAME@$VERSION" "$TAG" --registry="$REGISTRY"
           npm dist-tag ls "$NAME" --registry="$REGISTRY"
+
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists"
+            exit 0
+          fi
+
+          if [[ "$VERSION" == *-* ]]; then
+            gh release create "$TAG" \
+              --target "$GITHUB_SHA" \
+              --title "$TAG" \
+              --generate-notes \
+              --prerelease \
+              --latest=false
+          else
+            gh release create "$TAG" \
+              --target "$GITHUB_SHA" \
+              --title "$TAG" \
+              --generate-notes \
+              --latest
+          fi

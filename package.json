@@ -19,7 +19,6 @@
   ],
   "repository": {
     "type": "git",
-    "tag": "beta",
     "url": "git+https://github.com/gorth-com/base-structure.git"
   },
   "publishConfig": {
