@@ -1,6 +1,6 @@
 {
   "name": "@gorth-com/structure",
-  "version": "0.0.0-alpha.12",
+  "version": "0.0.0-beta.1",
   "description": "TypeScript infrastructure for HTTP clients, authentication coordination, Supabase, and database integrations in the gorth-io ecosystem.",
   "type": "module",
   "author": "Gorthenburg",
@@ -19,11 +19,12 @@
   ],
   "repository": {
     "type": "git",
+    "tag": "beta",
     "url": "git+https://github.com/gorth-com/base-structure.git"
   },
   "publishConfig": {
     "access": "public",
-    "tag": "alpha",
+    "tag": "beta",
     "registry": "https://registry.npmjs.org"
   },
   "main": "./dist/index.cjs",
@@ -183,16 +184,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "better-auth": "^1.7.27"
+    "better-auth": "^1.7.29"
   }
 }

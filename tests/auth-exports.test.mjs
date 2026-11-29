@@ -25,8 +25,8 @@ const entries = {
 };
 for (const [entry, names] of Object.entries(entries)) {
   test(`published ESM/CJS entry ${entry}`, async () => {
-    const esm = await import(`@gorth-io/structure/${entry}`);
-    const cjs = require(`@gorth-io/structure/${entry}`);
+    const esm = await import(`@gorth-com/structure/${entry}`);
+    const cjs = require(`@gorth-com/structure/${entry}`);
     for (const name of names) {
       assert.equal(typeof esm[name], "function", `ESM ${name}`);
       assert.equal(typeof cjs[name], "function", `CJS ${name}`);
@@ -43,5 +43,5 @@ test("the native Better Auth SDK stays external and blocked barrels remain block
   assert.equal(typeof manifest.peerDependencies["better-auth"], "string");
   const verifier = readFileSync(new URL("../dist/modules/auth/server/bearer.js", import.meta.url), "utf8");
   assert.match(verifier, /from\s*["']better-auth\/oauth2["']/);
-  await assert.rejects(import("@gorth-io/structure/cores/auth/client"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+  await assert.rejects(import("@gorth-com/structure/cores/auth/client"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
 });

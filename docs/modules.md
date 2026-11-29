@@ -38,26 +38,26 @@ is changed by building this package.
 ## Shared infrastructure extraction (M03–M10, M15–M20)
 
 These are library mechanisms, not an application migration. Use the public
-`@gorth-io/structure` subpaths after publishing/installing a new version.
+`@gorth-com/structure` subpaths after publishing/installing a new version.
 Better Auth remains an external host peer; `cores/auth/*` remains blocked.
 
-| Public entry | API | Host responsibilities |
-| --- | --- | --- |
-| `modules/auth/server` | `createBearerVerifier`, `authFailure`, claim/continuity assertions | Trusted issuer/JWKS/audience, scopes, client-to-app binding, revocation and local ACL |
-| `modules/auth/server` | `createOAuthProviderConfig`, `mapOAuthUserProfile` | Call native `genericOAuth`; create the auth instance, hooks, cookies, provider ID and app policy |
-| `modules/auth/server` | `createUserInfoCache`, `oauthUserInfoSchema` | Inject loader/parser/admission predicate; own endpoint, transport and DB synchronization |
-| `modules/auth/server` | `createAtomicProofStorage`, existing proof/logout/revocation helpers | Durable atomic expired-key replacement/insert-if-absent, SQL transactions, receipt persistence |
-| `modules/auth/server` | `createMachineTokenRequest`, `parseMachineToken` | Supply credentials, scopes/resources and trusted token endpoint; execute the grant via bounded transport |
-| `modules/http` | `ServiceError`, `serviceFailure` | Public error vocabulary; explicitly map other native/framework errors |
-| `modules/database` | `parseDatabasePoolOptions`, `createDatabasePoolFactory` | Read env; cache, close and observe pools; own schema/migrations |
-| `modules/database/postgres` | `createPostgresPool` | Node-only explicit factory call; no eager connection on import |
-| `modules/desktop` | `releaseVersion`, `isNewerRelease`, `parseRelease`, proxy schema/config | Artifact trust/signatures, download/install, OS state and credentials |
-| `modules/desktop` | `resolveDesktopRpcPolicy` | Forge/env/socket lifecycle, IPC origin/frame checks and renderer boundaries |
-| `utils/normalization` | `parseHttpEndpoint`, `parseByteCount`, `parseEpochMilliseconds` | Destination allowlists and application-specific defaults; display formatters remain separate |
+| Public entry                | API                                                                     | Host responsibilities                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `modules/auth/server`       | `createBearerVerifier`, `authFailure`, claim/continuity assertions      | Trusted issuer/JWKS/audience, scopes, client-to-app binding, revocation and local ACL                    |
+| `modules/auth/server`       | `createOAuthProviderConfig`, `mapOAuthUserProfile`                      | Call native `genericOAuth`; create the auth instance, hooks, cookies, provider ID and app policy         |
+| `modules/auth/server`       | `createUserInfoCache`, `oauthUserInfoSchema`                            | Inject loader/parser/admission predicate; own endpoint, transport and DB synchronization                 |
+| `modules/auth/server`       | `createAtomicProofStorage`, existing proof/logout/revocation helpers    | Durable atomic expired-key replacement/insert-if-absent, SQL transactions, receipt persistence           |
+| `modules/auth/server`       | `createMachineTokenRequest`, `parseMachineToken`                        | Supply credentials, scopes/resources and trusted token endpoint; execute the grant via bounded transport |
+| `modules/http`              | `ServiceError`, `serviceFailure`                                        | Public error vocabulary; explicitly map other native/framework errors                                    |
+| `modules/database`          | `parseDatabasePoolOptions`, `createDatabasePoolFactory`                 | Read env; cache, close and observe pools; own schema/migrations                                          |
+| `modules/database/postgres` | `createPostgresPool`                                                    | Node-only explicit factory call; no eager connection on import                                           |
+| `modules/desktop`           | `releaseVersion`, `isNewerRelease`, `parseRelease`, proxy schema/config | Artifact trust/signatures, download/install, OS state and credentials                                    |
+| `modules/desktop`           | `resolveDesktopRpcPolicy`                                               | Forge/env/socket lifecycle, IPC origin/frame checks and renderer boundaries                              |
+| `utils/normalization`       | `parseHttpEndpoint`, `parseByteCount`, `parseEpochMilliseconds`         | Destination allowlists and application-specific defaults; display formatters remain separate             |
 
 ```ts
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
-import { createOAuthProviderConfig } from "@gorth-io/structure/modules/auth/server";
+import { createOAuthProviderConfig } from "@gorth-com/structure/modules/auth/server";
 
 // All values/callbacks below come from the owning app's validated configuration.
 const config = createOAuthProviderConfig({

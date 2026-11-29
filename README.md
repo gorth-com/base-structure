@@ -1,22 +1,22 @@
-# @gorth-io/structure
+# @gorth-com/structure
 
 TypeScript infrastructure for HTTP clients, authentication coordination,
 Supabase, and database integrations in the **gorth-io** ecosystem.
 
-| Includes | Public imports |
-| --- | --- |
-| HTTP callers, fetchers, and responses | `@gorth-io/structure/modules/http` |
-| Authentication retry and freshness policies | `@gorth-io/structure/modules/auth/client` |
-| Server authentication infrastructure | `@gorth-io/structure/modules/auth/server` |
-| Desktop infrastructure | `@gorth-io/structure/modules/desktop` |
-| Axios, Zod, Supabase, and database SDKs | `@gorth-io/structure/cores/*` |
+| Includes                                    | Public imports                             |
+| ------------------------------------------- | ------------------------------------------ |
+| HTTP callers, fetchers, and responses       | `@gorth-com/structure/modules/http`        |
+| Authentication retry and freshness policies | `@gorth-com/structure/modules/auth/client` |
+| Server authentication infrastructure        | `@gorth-com/structure/modules/auth/server` |
+| Desktop infrastructure                      | `@gorth-com/structure/modules/desktop`     |
+| Axios, Zod, Supabase, and database SDKs     | `@gorth-com/structure/cores/*`             |
 
 ## Installation
 
 Use Node.js 24 and install from the npm registry with Bun:
 
 ```bash
-bun add @gorth-io/structure
+bun add @gorth-com/structure
 ```
 
 Example dependency declaration (`0.0.0` is a demo version; replace it with an available release):
@@ -24,7 +24,7 @@ Example dependency declaration (`0.0.0` is a demo version; replace it with an av
 ```json
 {
   "dependencies": {
-    "@gorth-io/structure": "0.0.0"
+    "@gorth-com/structure": "0.0.0"
   }
 }
 ```
@@ -34,8 +34,8 @@ Example dependency declaration (`0.0.0` is a demo version; replace it with an av
 Import the public entrypoint for the integration you need:
 
 ```ts
-import axios from "@gorth-io/structure/cores/axios";
-import { z } from "@gorth-io/structure/cores/zod";
+import axios from "@gorth-com/structure/cores/axios";
+import { z } from "@gorth-com/structure/cores/zod";
 
 const User = z.object({
   id: z.string(),
@@ -79,5 +79,5 @@ bun run test:exports
 
 ## Related packages
 
-- [@gorth-io/primitive](https://www.npmjs.com/package/@gorth-io/primitive): React UI, themes, and application components.
-- [@gorth-io/principle](https://www.npmjs.com/package/@gorth-io/principle): backend middleware and server integrations.
+- [@gorth-com/primitive](https://www.npmjs.com/package/@gorth-com/primitive): React UI, themes, and application components.
+- [@gorth-com/principle](https://www.npmjs.com/package/@gorth-com/principle): backend middleware and server integrations.
