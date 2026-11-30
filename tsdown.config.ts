@@ -23,5 +23,7 @@ export default defineConfig({
   outDir: "dist",
   treeshake: true,
   // The host application owns the Better Auth instance and SDK version.
-  external: ["better-auth", /^better-auth\//],
+  deps: {
+    neverBundle: ["better-auth", /^better-auth\//],
+  },
 });

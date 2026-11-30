@@ -1,23 +1,16 @@
-import { formatResponseBody, formatResponseHeaders } from "@/utils/formatter";
+import { formatResponseHeaders } from "@/utils/formatter";
 import type { WebResponseOptions } from "@/utils/interface";
-import type { AxiosResponse } from "axios";
 
-/** Preserves multiple Set-Cookie values and JSON null; 204/205/304 have no body. */
-export function toWebResponse<Data>(
-  response: AxiosResponse<Data>,
+/** Keep the upstream body and Set-Cookie values, dropping transport headers. */
+export function toWebResponse(
+  response: Response,
   options: WebResponseOptions = {},
 ): Response {
-  const headers = formatResponseHeaders(response);
-  const body =
-    options.emptyBody || [204, 205, 304].includes(response.status)
-      ? null
-      : options.mapBody
-        ? options.mapBody(response.data)
-        : formatResponseBody(response.data, headers);
-  return new Response(body, {
+  if (options.emptyBody) void response.body?.cancel().catch(() => {});
+  return new Response(options.emptyBody ? null : response.body, {
     status: response.status,
     statusText: response.statusText,
-    headers,
+    headers: formatResponseHeaders(response),
   });
 }
 

@@ -7,8 +7,8 @@ export type {
 } from "@/modules/http/caller";
 export { CallerError, normalizeCallerError } from "@/modules/http/error";
 export type { CallerErrorOptions } from "@/modules/http/error";
-export { createFetcher } from "@/modules/http/fetcher";
-export type { FetcherOptions } from "@/modules/http/fetcher";
+export { callResponse, createFetcher } from "@/modules/http/fetcher";
+export type { FetcherDefaults, FetcherOptions } from "@/modules/http/fetcher";
 export { toWebResponse } from "@/modules/http/response";
 export type { WebResponseOptions } from "@/modules/http/response";
 export { ServiceError, serviceFailure } from "@/modules/http/failure";

@@ -1,5 +1,5 @@
 import type { CallerErrorOptions } from "@/utils/interface";
-import { isAxiosError } from "axios";
+import { BetterFetchError } from "@better-fetch/fetch";
 
 export class CallerError extends Error {
   readonly status?: number;
@@ -14,20 +14,15 @@ export class CallerError extends Error {
   }
 }
 
-/** Do not propagate raw Axios errors (which contain credentials and request bodies). */
+/** Only propagate the status from upstream failures by default. */
 export function normalizeCallerError(error: unknown): CallerError {
   if (error instanceof CallerError) return error;
-  if (isAxiosError(error)) {
-    return new CallerError(
-      error.code === "ERR_CANCELED" ? "Request cancelled" : "Request failed",
-      {
-        status: error.response?.status,
-        code: error.code,
-      },
-    );
-  }
+  if (error instanceof BetterFetchError)
+    return new CallerError("Request failed", { status: error.status });
   if (error instanceof DOMException && error.name === "AbortError")
     return new CallerError("Request cancelled", { code: "ERR_CANCELED" });
+  if (error instanceof DOMException && error.name === "TimeoutError")
+    return new CallerError("Request timed out", { code: "ETIMEDOUT" });
   return new CallerError("Request failed");
 }
 

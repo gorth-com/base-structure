@@ -1,20 +1,20 @@
+import { BetterFetchError, parseStandardSchema } from "@better-fetch/fetch";
 import { createAuthRetry } from "@/modules/auth/client/retry";
 import { CallerError, normalizeCallerError } from "@/modules/http/error";
 import { createFetcher } from "@/modules/http/fetcher";
+import { readResponseBody } from "@/utils/formatter";
 import type {
   CallerMethodOptions,
   CallerOptions,
   CallerRequestOptions,
 } from "@/utils/interface";
-import { isAxiosError, type ResponseType } from "axios";
-
-export function createCaller(options: CallerOptions) {
-  const fetcher = createFetcher(options.client);
+export function createCaller(options: CallerOptions = {}) {
+  const fetcher = createFetcher(options.defaults);
   const retry = options.refresh
     ? createAuthRetry({
         refresh: options.refresh,
         getStatus: (error) =>
-          isAxiosError(error) ? error.response?.status : undefined,
+          error instanceof BetterFetchError ? error.status : undefined,
       })
     : undefined;
 
@@ -24,18 +24,16 @@ export function createCaller(options: CallerOptions) {
     value: Data | CallerError,
   ) {
     if (setting === false || !options.notify) return;
-    const configured = typeof setting === "object" ? setting[kind] : undefined;
-    const message =
-      typeof configured === "function"
-        ? (configured as (value: Data | CallerError) => string)(value)
-        : (configured ??
-          (kind === "error" ? (value as CallerError).message : undefined));
-    if (message) {
-      try {
-        options.notify(kind, message);
-      } catch {
-        /* UI observers cannot change request outcome. */
-      }
+    try {
+      const configured = typeof setting === "object" ? setting[kind] : undefined;
+      const message =
+        typeof configured === "function"
+          ? (configured as (value: Data | CallerError) => string)(value)
+          : (configured ??
+            (kind === "error" ? (value as CallerError).message : undefined));
+      if (message) options.notify(kind, message);
+    } catch {
+      /* UI observers cannot change request outcome. */
     }
   }
 
@@ -45,12 +43,7 @@ export function createCaller(options: CallerOptions) {
     Params = Record<string, unknown>,
   >(input: CallerRequestOptions<Data, Body, Params>): Promise<Data> {
     const {
-      url,
       method = "GET",
-      body,
-      params,
-      query,
-      baseURL,
       auth = true,
       unwrapData = true,
       schema,
@@ -62,60 +55,58 @@ export function createCaller(options: CallerOptions) {
       ...config
     } = input;
     const upperMethod = method.toUpperCase();
-    const request = () =>
-      fetcher<unknown, Body, Params>({
-        ...config,
-        url,
-        method,
-        body,
-        params: query ?? params,
-        // null deliberately bypasses an instance's configured baseURL.
-        baseURL: baseURL === null ? "" : baseURL,
-        responseType:
-          config.responseType ??
-          (typeof responseHandler === "string" &&
-          responseHandler !== "content-type"
-            ? responseHandler === "arrayBuffer"
-              ? "arraybuffer"
-              : (responseHandler as ResponseType)
-            : undefined),
-      });
+    const signal = config.signal ?? options.defaults?.signal ?? undefined;
+    const request = async () => {
+      const response = await fetcher({ ...config, method });
+      if (!response.ok) {
+        let payload: unknown;
+        if (options.mapError)
+          payload = await readResponseBody(response, "json").catch(() => undefined);
+        else
+          void response.body?.cancel().catch(() => {});
+        throw new BetterFetchError(response.status, response.statusText, payload);
+      }
+      return response;
+    };
     try {
-      config.signal?.throwIfAborted();
-      const signal = config.signal as AbortSignal | undefined;
+      signal?.throwIfAborted();
       const response = retry
         ? await retry.withAuthRetry(request, {
             signal,
             enabled:
               auth &&
-              (options.canRetry?.(url) ??
-                !/(?:^|\/)auth(?:\/|\?|$)/.test(url)) &&
+              (options.canRetry?.(config.url) ??
+                !/(?:^|\/)auth(?:\/|\?|$)/.test(config.url)) &&
               (["GET", "HEAD", "OPTIONS"].includes(upperMethod) ||
                 retryUnsafe === true),
           })
         : await request();
-      let data: unknown =
-        response.status === 204 || upperMethod === "HEAD"
+      let data =
+        response.body === null || upperMethod === "HEAD"
           ? null
           : typeof responseHandler === "function"
             ? await responseHandler(response)
-            : unwrapData &&
-                response.data !== null &&
-                typeof response.data === "object" &&
-                "data" in response.data
-              ? response.data.data
-              : response.data;
-      if (schema) data = await schema.parseAsync(data);
-      const result = data as Data;
+            : await readResponseBody(response, responseHandler ?? "content-type");
+      if (
+        typeof responseHandler !== "function" &&
+        unwrapData &&
+        data !== null &&
+        typeof data === "object" &&
+        "data" in data
+      )
+        data = data.data;
+      const result = schema ? await parseStandardSchema(schema, data) : (data as Data);
       await onSuccess?.(result);
       notify("success", toast, result);
       return result;
     } catch (error) {
-      let normalized = normalizeCallerError(error);
+      let normalized = signal?.aborted && error === signal.reason
+        ? new CallerError("Request cancelled", { code: "ERR_CANCELED" })
+        : normalizeCallerError(error);
       if (options.mapError)
         normalized = options.mapError(
           normalized,
-          isAxiosError(error) ? error.response?.data : undefined,
+          error instanceof BetterFetchError ? error.error : undefined,
         );
       await onError?.(normalized);
       if (normalized.code !== "ERR_CANCELED")

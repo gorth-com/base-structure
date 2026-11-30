@@ -19,6 +19,16 @@ listener, or imports UI. Reusable contracts live in `src/utils/interface.ts`;
 pure formatting lives in `src/utils/formatter.ts`. Internal module imports use
 `@/` and async logic uses async/await with try/catch/finally.
 
+### Modules promoted from apps and services
+
+| Public subpath | Host integration |
+| --- | --- |
+| `modules/auth/client/session-retry`, `modules/auth/client/desktop-handoff` | Supply the native session reader and HTTP status extractor, or the handoff callbacks and app scheme. |
+| `modules/auth/server/gorth-provider`, `modules/auth/server/diagnostics`, `modules/auth/server/session` | Supply issuer/client/resources/scopes, origin and session readers, and host error constructors. Keep framework server-only boundaries at the host entry. |
+| `modules/auth/server/sso-userinfo`, `modules/auth/server/userinfo-reader`, `modules/auth/server/service-profile` | Select the cache behavior for the host and supply profile policy, transport or native errors as applicable. |
+| `modules/auth/server/sso-directory` | Supply the issuer origin, environment, origin parser and native HTTP error constructor. Each client instance has its own cache. |
+| `modules/auth/server/resource-jwt`, `modules/auth/server/resource-server`, `modules/auth/server/service-verification`, `modules/auth/server/machine-verification` | Supply native OAuth Provider metadata/challenge functions, the resource audience, and host scopes and directory bindings. Native Better Auth still verifies access tokens. |
+
 HTTP callers retain injected runtime adapters (including desktop XHR) and do
 not change QUIC/network settings. Caller mutations must opt into unsafe retries;
 auth endpoints do not retry implicitly. Web Response conversion preserves

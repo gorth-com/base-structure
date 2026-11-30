@@ -1,58 +1,66 @@
-import type { FetcherOptions } from "@/utils/interface";
-import {
-  AxiosHeaders,
-  type AxiosInstance,
-  type AxiosResponse,
-  type RawAxiosHeaders,
-} from "axios";
+import { betterFetch } from "@better-fetch/fetch";
+import { formatRequestUrl, limitResponseBytes } from "@/utils/formatter";
+import type { FetcherDefaults, FetcherOptions } from "@/utils/interface";
 
-/** App owns instance setup, adapter selection, authentication and destination policy. */
-export function createFetcher(client: Pick<AxiosInstance, "request">) {
-  return async function fetcher<
-    Data = unknown,
-    Body = unknown,
-    Params = Record<string, unknown>,
-  >(options: FetcherOptions<Body, Params>): Promise<AxiosResponse<Data, Body>> {
-    const {
-      url,
-      method,
-      body,
-      params,
-      headers,
-      cache,
-      credentials,
-      redirect,
-      maxRedirects,
-      ...config
-    } = options;
-    const nextHeaders = new AxiosHeaders(
-      headers as RawAxiosHeaders | AxiosHeaders | undefined,
-    );
-    if (cache === "no-store")
-      nextHeaders.set("Cache-Control", "no-store", false);
-    else if (cache === "no-cache" || cache === "reload")
-      nextHeaders.set("Cache-Control", "no-cache", false);
-    const response = await client.request<
-      Data,
-      AxiosResponse<Data, Body>,
-      Body
-    >({
-      ...config,
-      url: String(url),
-      method,
-      data: body,
-      params,
-      headers: nextHeaders,
-      maxRedirects:
-        redirect === "manual" || redirect === "error" ? 0 : maxRedirects,
-      ...(credentials === undefined
-        ? {}
-        : { withCredentials: credentials === "include" }),
-    });
-    if (redirect === "error" && response.status >= 300 && response.status < 400)
-      throw new Error("Redirect refused");
-    return response;
+/** Preserve the upstream status, headers and unread body. */
+export async function callResponse<Body, Query>({
+  url,
+  baseURL,
+  query,
+  maxResponseBytes,
+  signal,
+  timeout,
+  ...options
+}: FetcherOptions<Body, Query>): Promise<Response> {
+  if (
+    maxResponseBytes !== undefined &&
+    (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes < 0)
+  )
+    throw new RangeError("maxResponseBytes must be a non-negative safe integer");
+  const target = formatRequestUrl(url, baseURL, query);
+  const deadline = timeout ? AbortSignal.timeout(timeout) : undefined;
+  const requestSignal =
+    deadline && signal ? AbortSignal.any([deadline, signal]) : (deadline ?? signal);
+  requestSignal?.throwIfAborted();
+
+  const headers = new Headers(options.headers);
+  let body: unknown = options.body;
+  if (typeof body === "number" || typeof body === "boolean") {
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    body = JSON.stringify(body);
+  }
+
+  let upstream: Response | undefined;
+  await betterFetch(target.href, {
+    ...options,
+    body,
+    headers,
+    signal: requestSignal,
+    ...(body instanceof ReadableStream ? { duplex: "half" } : {}),
+    onRequest(context) {
+      // The URL is already resolved and encoded, including signed query strings.
+      context.url = target;
+    },
+    onResponse({ response }) {
+      upstream = response;
+      // Better Fetch parses its hook result. Leave the upstream body unread.
+      return new Response(null, { status: 204 });
+    },
+  });
+  if (!upstream) throw new Error("Better Fetch did not produce a response");
+  return maxResponseBytes === undefined
+    ? upstream
+    : limitResponseBytes(upstream, maxResponseBytes);
+}
+
+export function createFetcher(defaults: FetcherDefaults = {}) {
+  return function fetcher<Body, Query>(
+    request: FetcherOptions<Body, Query>,
+  ): Promise<Response> {
+    const headers = new Headers(defaults.headers);
+    new Headers(request.headers).forEach((value, name) => headers.set(name, value));
+    return callResponse({ ...defaults, ...request, headers });
   };
 }
 
-export type { FetcherOptions } from "@/utils/interface";
+export type { FetcherDefaults, FetcherOptions } from "@/utils/interface";

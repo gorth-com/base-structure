@@ -9,7 +9,7 @@ Supabase, and database integrations in the **gorth-io** ecosystem.
 | Authentication retry and freshness policies | `@gorth-com/structure/modules/auth/client` |
 | Server authentication infrastructure        | `@gorth-com/structure/modules/auth/server` |
 | Desktop infrastructure                      | `@gorth-com/structure/modules/desktop`     |
-| Axios, Zod, Supabase, and database SDKs     | `@gorth-com/structure/cores/*`             |
+| Better Fetch, Zod, Supabase, and database SDKs | `@gorth-com/structure/cores/*`          |
 
 ## Installation
 
@@ -34,7 +34,7 @@ Example dependency declaration (`0.0.0` is a demo version; replace it with an av
 Import the public entrypoint for the integration you need:
 
 ```ts
-import axios from "@gorth-com/structure/cores/axios";
+import { createCaller } from "@gorth-com/structure/modules/http";
 import { z } from "@gorth-com/structure/cores/zod";
 
 const User = z.object({
@@ -42,15 +42,22 @@ const User = z.object({
   name: z.string(),
 });
 
-export async function getUser() {
-  const response = await axios.get("/user", { withCredentials: true });
-  return User.parse(response.data);
+const { http } = createCaller({ defaults: { credentials: "include" } });
+
+export function getUser() {
+  return http.get<z.infer<typeof User>>("/user", { schema: User });
 }
 ```
 
 Each application supplies its own URLs, credentials, database connections, and
 authentication configuration. Import only the entrypoints suitable for your
 runtime; keep server credentials and database operations outside browser code.
+
+Structure exposes the Better Fetch SDK at `@gorth-com/structure/cores/better-fetch`.
+For proxy requests, use `callResponse(options)` or `createFetcher(defaults)`
+to receive the native `Response`. Use `redirect: "manual"` to receive upstream
+redirects and `maxResponseBytes` to limit the streamed response body. Inspect
+`response.ok` before reading the body when the operation requires success.
 
 ## Authentication
 
