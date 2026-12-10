@@ -1,1 +1,1 @@
-export { createExpressClient } from "@/modules/supabase/express/client";
+// export { createExpressClient } from "@/modules/supabase/express/client";

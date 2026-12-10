@@ -14,9 +14,12 @@ const entries = {
     "createMachineTokenRequest",
   ],
   "cores/better-fetch": ["betterFetch", "createFetch"],
+  "cores/filesize": ["filesize", "partial"],
+  "cores/ufo": ["withTrailingSlash", "withoutTrailingSlash"],
+  "utils/transport": ["transport"],
+  "utils/requester": ["requester", "createFetcher"],
   "modules/http": [
-    "callResponse",
-    "createCaller",
+    "transport",
     "createFetcher",
     "toWebResponse",
     "serviceFailure",
@@ -25,10 +28,13 @@ const entries = {
   "modules/database": ["createDatabasePoolFactory", "parseDatabasePoolOptions"],
   "modules/database/postgres": ["createPostgresPool"],
   "modules/desktop": ["parseRelease", "electronProxyConfig", "resolveDesktopRpcPolicy"],
-  "utils/normalization": [
+  "utils/formatter": [
     "parseHttpEndpoint",
     "parseByteCount",
-    "parseEpochMilliseconds",
+    "formatRequestUrl",
+    "readResponseBody",
+    "limitResponseBytes",
+    "unwrapResponseData",
   ],
 };
 for (const [entry, names] of Object.entries(entries)) {
@@ -41,6 +47,10 @@ for (const [entry, names] of Object.entries(entries)) {
     }
   });
 }
+test("filesize core exposes the upstream byte formatter", async () => {
+  const { filesize } = await import("@gorth-com/structure/cores/filesize");
+  assert.equal(filesize(1024, { standard: "jedec" }), "1 KB");
+});
 test("the native Better Auth SDK stays external and blocked barrels remain blocked", async () => {
   const manifest = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),

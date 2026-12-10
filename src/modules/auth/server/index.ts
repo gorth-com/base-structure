@@ -20,6 +20,9 @@ export type {
   AuthPolicy,
   AuthFreshness,
   AuthFreshnessInput,
+} from "@/utils/interface";
+export type {
+  AuthCookieInput,
   VerifiedLogout,
   LogoutStorage,
   LogoutVerifierOptions,
@@ -32,7 +35,13 @@ export type {
   SessionGrantGuardOptions,
   AuthRevocation,
   AuthRevocationIdentity,
-} from "@/utils/interface";
+  ServiceAccess,
+  AuthContext,
+  Session,
+  SessionWithAppCredentials,
+  ApiAuthContext,
+  AppSessionCredentials,
+} from "@/modules/auth/server/interface";
 export {
   createBearerVerifier,
   authFailure,

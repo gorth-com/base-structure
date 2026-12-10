@@ -4,6 +4,19 @@ export type {
   DesktopRpcResponse,
   Shortcut,
   ShortcutDefinition,
+  DesktopRpcHandlerOptions,
+  DesktopRpcTransportOptions,
+  RpcRequest,
+  RpcResponse,
+  FolderLocation,
+  FolderSnapshot,
+  UpdateStatus,
+  UpdateState,
+  DesktopServerOptions,
+  UserProfileIdentity,
+  UserProfileCache,
+  DesktopRequestContext,
+  DownloadOption,
 } from "@/modules/desktop/interface";
 export {
   createDesktopRpcHandler,
@@ -22,4 +35,4 @@ export {
 } from "@/modules/desktop/release";
 export { proxySettingsSchema, electronProxyConfig } from "@/modules/desktop/proxy";
 export type { ProxySettings } from "@/modules/desktop/proxy";
-export { resolveDesktopRpcPolicy } from "@/modules/desktop/rpc";
+export { formatRpcFailure, resolveDesktopRpcPolicy } from "@/modules/desktop/rpc";

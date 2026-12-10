@@ -4,7 +4,7 @@ import { fingerprintAuthValue } from "@/modules/auth/server/crypto";
 import type {
   IdentityCacheInput,
   IdentityCacheOptions,
-} from "@/utils/interface";
+} from "@/modules/auth/server/interface";
 
 /** Identity freshness only. Each API still checks token/scopes, revocation and ACL. */
 export function createIdentityCache<Value>(

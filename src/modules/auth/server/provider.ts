@@ -1,5 +1,5 @@
 import { AuthError } from "@/modules/auth/interface";
-import { parseHttpEndpoint } from "@/utils/normalization";
+import { parseHttpEndpoint } from "@/utils/formatter";
 import type { GenericOAuthConfig } from "better-auth/plugins/generic-oauth";
 
 export interface OAuthProviderConfigOptions extends Omit<

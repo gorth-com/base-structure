@@ -3,7 +3,7 @@ import {
   assertAccessTokenClaims,
   type AccessTokenClaimPolicy,
 } from "@/modules/auth/server/claims";
-import { parseHttpEndpoint } from "@/utils/normalization";
+import { parseHttpEndpoint } from "@/utils/formatter";
 import {
   isInsufficientScopeError,
   parseAccessTokenAuthorization,

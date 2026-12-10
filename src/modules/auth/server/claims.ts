@@ -1,5 +1,5 @@
 import { AuthError } from "@/modules/auth/interface";
-import type { AuthSessionBinding } from "@/utils/interface";
+import type { AuthSessionBinding } from "@/modules/auth/server/interface";
 import type { JWTPayload } from "jose";
 import { z } from "zod";
 

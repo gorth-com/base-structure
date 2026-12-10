@@ -27,10 +27,14 @@ export function parseDatabasePoolOptions(
     )
       throw new Error();
     const raw = input.max ?? input.defaultMax ?? 5;
-    const max = typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : raw;
+    const max =
+      typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : raw;
     if (typeof max !== "number" || !Number.isSafeInteger(max) || max < 1)
       throw new Error();
-    for (const value of [input.idleTimeoutMillis, input.connectionTimeoutMillis])
+    for (const value of [
+      input.idleTimeoutMillis,
+      input.connectionTimeoutMillis,
+    ])
       if (value !== undefined && (!Number.isSafeInteger(value) || value < 0))
         throw new Error();
     return {
@@ -52,5 +56,6 @@ export function parseDatabasePoolOptions(
 export function createDatabasePoolFactory<Pool>(
   create: (options: DatabasePoolOptions) => Pool,
 ) {
-  return (input: DatabasePoolInput): Pool => create(parseDatabasePoolOptions(input));
+  return (input: DatabasePoolInput): Pool =>
+    create(parseDatabasePoolOptions(input));
 }

@@ -1,14 +1,11 @@
 import type {
   AuthIdentity,
-  DesktopRpcResponse,
   OAuthIdentityClaims,
   ApiErrorPayload,
   AuthUser,
   AuthUserStatus,
-  CallerMethod,
-  CallerResponseType,
-  CallerToastConfig,
-  EndpointFetchArgs,
+  HttpEndpointOptions,
+  ResponseType,
   ServiceProfileFields,
   SsoAuthUser,
   SsoAuthUserClaims,
@@ -31,74 +28,40 @@ export function formatOAuthIdentity(data: OAuthIdentityClaims): AuthIdentity {
   };
 }
 
-export function formatEpochMilliseconds(value: Date | string | number): number {
-  return value instanceof Date
-    ? value.getTime()
-    : typeof value === "string"
-      ? Date.parse(value)
-      : value;
-}
-
-export function formatRpcFailure(
-  status: number,
-  message: string,
-  code: number,
-  label: string,
-): DesktopRpcResponse {
-  return {
-    status,
-    body: JSON.stringify({
-      error: { message, code, data: { code: label, httpStatus: status } },
-    }),
-  };
-}
-
-export function normalizeAccelerator(value: string): string {
-  if (!value.trim()) return "";
-  const parts = value.split("+").map((part) => part.trim());
-  const key = parts.pop()!.replace(/^Arrow/, "");
-  if (
-    !/^(?:[a-z0-9,./;[\]\\-]|Tab|Space|Plus|Enter|Backspace|Delete|Escape|Up|Down|Left|Right|F(?:[1-9]|1[0-9]|2[0-4]))$/i.test(
-      key,
+/** Syntax/transport validation only; callers still own destination allowlists. */
+export function parseHttpEndpoint(
+  value: string,
+  options: HttpEndpointOptions = {},
+): URL {
+  try {
+    if (typeof value !== "string" || value !== value.trim()) throw new Error();
+    const url = new URL(value);
+    if (
+      url.username ||
+      url.password ||
+      url.hash ||
+      (!options.allowQuery && url.search) ||
+      (options.originOnly && url.pathname !== "/") ||
+      (url.protocol !== "https:" &&
+        !(
+          options.allowLoopbackHttp &&
+          url.protocol === "http:" &&
+          ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+        ))
     )
-  )
-    throw new Error("Choose a letter, number, function key or navigation key.");
-  const order = ["CmdOrCtrl", "Ctrl", "Alt", "Shift", "Super"];
-  if (
-    parts.some((part) => !order.includes(part)) ||
-    new Set(parts).size !== parts.length ||
-    (!parts.some((part) =>
-      ["CmdOrCtrl", "Ctrl", "Alt", "Super"].includes(part),
-    ) &&
-      !/^F\d+$/i.test(key))
-  )
-    throw new Error("Use Command/Control, Alt, or a function key.");
-  const names = [
-    "Tab",
-    "Space",
-    "Plus",
-    "Enter",
-    "Backspace",
-    "Delete",
-    "Escape",
-    "Up",
-    "Down",
-    "Left",
-    "Right",
-  ];
-  return [
-    ...order.filter((part) => parts.includes(part)),
-    names.find((part) => part.toLowerCase() === key.toLowerCase()) ??
-      key.toUpperCase(),
-  ].join("+");
+      throw new Error();
+    return url;
+  } catch {
+    throw new TypeError("Invalid HTTP endpoint");
+  }
 }
 
-export function shortcutIdentity(accelerator: string, isMac: boolean): string {
-  return accelerator
-    .replace("CmdOrCtrl", isMac ? "Super" : "Ctrl")
-    .split("+")
-    .sort()
-    .join("+");
+export function parseByteCount(value: unknown): number {
+  const number =
+    typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  if (typeof number !== "number" || !Number.isSafeInteger(number) || number < 0)
+    throw new TypeError("Invalid byte count");
+  return number;
 }
 
 export function formatResponseHeaders(response: Response) {
@@ -168,18 +131,23 @@ export function formatRequestUrl(
   baseURL?: string | null,
   query?: unknown,
 ): URL {
-  const value = String(url);
   const location = globalThis.location?.href;
-  let base = location;
+  const value = String(url);
+  const base = baseURL
+    ? httpUrlSchema.parse(new URL(baseURL, location))
+    : location;
   let path = value;
-  if (baseURL && !absoluteUrlSchema.safeParse(value).success && !value.startsWith("//")) {
-    const directory = httpUrlSchema.parse(new URL(baseURL, location));
-    if (!directory.pathname.endsWith("/")) directory.pathname += "/";
-    directory.search = "";
-    directory.hash = "";
-    base = directory.href;
+  if (
+    base instanceof URL &&
+    !absoluteUrlSchema.safeParse(value).success &&
+    !value.startsWith("//")
+  ) {
+    if (!base.pathname.endsWith("/")) base.pathname += "/";
+    base.search = "";
+    base.hash = "";
     if (path.startsWith("/")) path = path.slice(1);
   }
+
   const target = httpUrlSchema.parse(new URL(path, base));
   for (const [key, entry] of Object.entries(query ?? {}))
     appendQuery(target.searchParams, key, entry);
@@ -188,7 +156,7 @@ export function formatRequestUrl(
 
 export async function readResponseBody(
   response: Response,
-  type: CallerResponseType,
+  type: ResponseType,
 ): Promise<unknown> {
   if (!response.body) return null;
   if (type === "content-type") type = detectResponseType(response);
@@ -196,18 +164,30 @@ export async function readResponseBody(
   if (type === "array-buffer") return response.arrayBuffer();
   if (type === "blob") return response.blob();
   const text = await response.text();
-  if (type === "json") return jsonParse(text) as unknown;
-  return text;
+  return type === "json" ? (jsonParse(text) as unknown) : text;
 }
 
-export function limitResponseBytes(response: Response, maxBytes: number): Response {
-  if (!response.body) return response;
-  let received = 0;
+export function validateResponseByteLimit(maxResponseBytes?: number): void {
+  if (
+    maxResponseBytes !== undefined &&
+    (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes < 0)
+  )
+    throw new RangeError("maxResponseBytes must be a non-negative safe integer");
+}
+
+export function limitResponseBytes(
+  response: Response,
+  maxResponseBytes?: number,
+): Response {
+  validateResponseByteLimit(maxResponseBytes);
+  if (maxResponseBytes === undefined || !response.body) return response;
+
+  let bytes = 0;
   const body = response.body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
-        received += chunk.byteLength;
-        if (received > maxBytes)
+        bytes += chunk.byteLength;
+        if (bytes > maxResponseBytes)
           throw new RangeError("Response exceeds maxResponseBytes");
         controller.enqueue(chunk);
       },
@@ -220,8 +200,14 @@ export function limitResponseBytes(response: Response, maxBytes: number): Respon
   });
 }
 
-export function normalizeUrl(value: string) {
-  return new URL(value).toString().replace(/\/$/, "");
+export function unwrapResponseData<T = unknown>(
+  payload: unknown,
+  unwrap: boolean,
+): T {
+  if (unwrap && payload !== null && typeof payload === "object" && "data" in payload) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
 }
 
 export function resolveInternalPath(value: unknown, fallback = "/") {
@@ -255,27 +241,8 @@ export function isPublicRoute(
   );
 }
 
-export function normalizeIssuer(value: string | null | undefined) {
-  if (!value) return null;
-
-  try {
-    return new URL(value).toString().replace(/\/$/, "");
-  } catch {
-    return null;
-  }
-}
-
-export function isAbsoluteUrl(url: string) {
-  try {
-    new URL(url);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function readRouteId(value: string | string[] | undefined) {
-  const id = getValue(value);
+  const id = Array.isArray(value) ? value[0] : value;
 
   return id ? decodeURIComponent(id) : "";
 }
@@ -290,10 +257,6 @@ export function normalizeOrigin(value: string) {
   } catch {
     return null;
   }
-}
-
-export function getRedirectValue(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
 }
 
 export function isAbsoluteHttpUrl(value: string | null) {
@@ -414,37 +377,6 @@ export function getStringSeed(value: string) {
   );
 }
 
-export function isMutation(
-  method: CallerMethod,
-  endpointType?: "query" | "mutation",
-) {
-  return endpointType ? endpointType === "mutation" : method !== "GET";
-}
-
-export function getEndpointRequest(
-  args: string | EndpointFetchArgs,
-): EndpointFetchArgs {
-  return typeof args === "string" ? { url: args, method: "GET" } : args;
-}
-
-export function getEndpointRequestMethod(
-  args: string | EndpointFetchArgs,
-): CallerMethod {
-  return typeof args === "string" ? "GET" : (args.method ?? "GET");
-}
-
-export function getEndpointRequestBody(request: EndpointFetchArgs) {
-  return request.data ?? request.body;
-}
-
-export function getEndpointArgKey(arg: unknown) {
-  try {
-    return JSON.stringify(getStableValue(arg)) ?? "undefined";
-  } catch {
-    return String(arg);
-  }
-}
-
 export function stringifyJson(value: unknown) {
   return JSON.stringify(value, null, 2);
 }
@@ -535,17 +467,6 @@ export function parseJsonInput(
   }
 }
 
-export function resolveToastMessage(
-  config: CallerToastConfig | undefined,
-  kind: "loading" | "success" | "error",
-  fallback?: string,
-) {
-  if (!config) return null;
-  return config === true
-    ? (fallback ?? null)
-    : (config[kind] ?? fallback ?? null);
-}
-
 export function getPayloadMessage(payload: unknown, includeEmpty = true) {
   if (typeof payload === "string") return payload || (includeEmpty ? "" : null);
   if (!payload || typeof payload !== "object") return null;
@@ -570,25 +491,6 @@ export function getStatusMessage(status: number | undefined) {
   if (status === 404) return "Data not found";
   if (status === 500) return "Internal server error";
   return status ? "Error " + status : "Request failed";
-}
-
-export function unwrapResponseData<T>(payload: unknown, unwrap: boolean) {
-  if (!unwrap) return payload as T;
-  if (payload && typeof payload === "object" && "data" in payload) {
-    return (payload as { data: T }).data;
-  }
-  return payload as T;
-}
-
-export function getStableValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(getStableValue);
-  if (!value || typeof value !== "object") return value;
-  return Object.keys(value)
-    .sort()
-    .reduce<Record<string, unknown>>((result, key) => {
-      result[key] = getStableValue((value as Record<string, unknown>)[key]);
-      return result;
-    }, {});
 }
 
 // Identity and session projections
@@ -674,14 +576,6 @@ export function buildEndSessionUrl({
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("post_logout_redirect_uri", postLogoutRedirectUri);
   return url.toString();
-}
-
-export function isTimestampRecent(
-  value: number | undefined,
-  maxAgeMs: number,
-  now = Date.now(),
-) {
-  return Boolean(value && now - value < maxAgeMs);
 }
 
 export function formatAuthUser(user: {
@@ -788,86 +682,4 @@ export function getSsoUser(payload: unknown): AuthUser | null {
   }
 
   return data.user;
-}
-
-// Display formatting
-
-export function getInitials(value: string, limit = 2) {
-  return value
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, limit)
-    .map((part) => part.charAt(0))
-    .join("")
-    .toUpperCase();
-}
-
-export function getValue(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-export function formatConversationDate(value: string | Date) {
-  const date = new Date(value);
-  const today = new Date();
-
-  if (date.toDateString() === today.toDateString()) {
-    return new Intl.DateTimeFormat(undefined, {
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date);
-  }
-
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-  }).format(date);
-}
-
-export function formatMessageTime(value: string | Date) {
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(value));
-}
-
-export function getAccountDisplayName(user: AuthUser) {
-  return user.name || user.email;
-}
-
-export function formatFileSize(value: number): string {
-  if (!Number.isFinite(value) || value < 0) return "0 B";
-  if (value < 1024) return `${Math.round(value)} B`;
-  const units = ["KB", "MB", "GB", "TB"];
-  let size = value;
-  let index = -1;
-  do {
-    size /= 1024;
-    index += 1;
-  } while (size >= 1024 && index < units.length - 1);
-  return `${size.toFixed(size >= 10 ? 0 : 1)} ${units[index]}`;
-}
-
-export function formatDate(value: Date | number): string {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(value);
-}
-
-export function formatNumber(value: number): string {
-  return new Intl.NumberFormat().format(value);
-}
-
-export function formatInitials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "G"
-  );
 }

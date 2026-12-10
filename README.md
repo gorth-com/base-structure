@@ -34,18 +34,14 @@ Example dependency declaration (`0.0.0` is a demo version; replace it with an av
 Import the public entrypoint for the integration you need:
 
 ```ts
-import { createCaller } from "@gorth-com/structure/modules/http";
+import { requester } from "@gorth-com/structure/utils/requester";
 import { z } from "@gorth-com/structure/cores/zod";
 
-const User = z.object({
-  id: z.string(),
-  name: z.string(),
-});
+const User = z.object({ id: z.string(), name: z.string() });
 
-const { http } = createCaller({ defaults: { credentials: "include" } });
-
-export function getUser() {
-  return http.get<z.infer<typeof User>>("/user", { schema: User });
+export async function getUser(url: string) {
+  const { data } = await requester({ url, credentials: "include" });
+  return User.parse(data);
 }
 ```
 
@@ -54,7 +50,9 @@ authentication configuration. Import only the entrypoints suitable for your
 runtime; keep server credentials and database operations outside browser code.
 
 Structure exposes the Better Fetch SDK at `@gorth-com/structure/cores/better-fetch`.
-For proxy requests, use `callResponse(options)` or `createFetcher(defaults)`
+Import URL utilities from `@gorth-com/structure/cores/ufo` and `filesize` from
+`@gorth-com/structure/cores/filesize`.
+For proxy requests, use `transport(options)` or `createFetcher(defaults)`
 to receive the native `Response`. Use `redirect: "manual"` to receive upstream
 redirects and `maxResponseBytes` to limit the streamed response body. Inspect
 `response.ok` before reading the body when the operation requires success.

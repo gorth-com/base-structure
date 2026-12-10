@@ -1,5 +1,5 @@
 import { AuthError } from "@/modules/auth/interface";
-import type { OAuthIdentityValidatorOptions } from "@/utils/interface";
+import type { OAuthIdentityValidatorOptions } from "@/modules/auth/server/interface";
 import type { BetterAuthOptions } from "better-auth";
 
 /** Fits native user.validateUserInfo; the SDK verifies the OAuth response first. */

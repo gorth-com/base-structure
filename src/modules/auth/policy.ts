@@ -1,6 +1,6 @@
+import type { AuthCookieInput } from "@/modules/auth/server/interface";
 import { AuthError, type AuthPolicy } from "@/modules/auth/interface";
 import type {
-  AuthCookieInput,
   AuthFreshness,
   AuthFreshnessInput,
 } from "@/utils/interface";

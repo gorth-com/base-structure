@@ -1,11 +1,25 @@
 import { waitForAuthOperation } from "@/modules/auth/client/retry";
-import type { DesktopRpcPolicy, DesktopRpcResponse } from "@/modules/desktop/interface";
-import { formatRpcFailure } from "@/utils/formatter";
 import type {
+  DesktopRpcPolicy,
+  DesktopRpcResponse,
   DesktopRpcHandlerOptions,
   DesktopRpcTransportOptions,
-} from "@/utils/interface";
+} from "@/modules/desktop/interface";
 import { z } from "zod";
+
+export function formatRpcFailure(
+  status: number,
+  message: string,
+  code: number,
+  label: string,
+): DesktopRpcResponse {
+  return {
+    status,
+    body: JSON.stringify({
+      error: { message, code, data: { code: label, httpStatus: status } },
+    }),
+  };
+}
 
 export function resolveDesktopRpcPolicy(options: DesktopRpcPolicy = {}) {
   const origin = options.origin ?? "https://desktop.invalid";

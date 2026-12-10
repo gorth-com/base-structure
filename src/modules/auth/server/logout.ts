@@ -1,7 +1,7 @@
 import { AuthError } from "@/modules/auth/interface";
 import { createAuthPolicy } from "@/modules/auth/policy";
 import type { VerifiedLogout } from "@/modules/auth/server/interface";
-import type { LogoutVerifierOptions } from "@/utils/interface";
+import type { LogoutVerifierOptions } from "@/modules/auth/server/interface";
 import { jwtVerify, type JWTVerifyGetKey } from "jose";
 
 export function createLogoutVerifier(options: LogoutVerifierOptions) {
@@ -87,4 +87,4 @@ export function createLogoutVerifier(options: LogoutVerifierOptions) {
   return { verify, handle };
 }
 
-export type { LogoutVerifierOptions } from "@/utils/interface";
+export type { LogoutVerifierOptions } from "@/modules/auth/server/interface";

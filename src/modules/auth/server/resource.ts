@@ -1,7 +1,7 @@
 import { AuthError } from "@/modules/auth/interface";
 import { createAuthPolicy } from "@/modules/auth/policy";
 import { createProofReplayStore } from "@/modules/auth/server/proof";
-import type { ResourceAuthOptions } from "@/utils/interface";
+import type { ResourceAuthOptions } from "@/modules/auth/server/interface";
 import {
   isInsufficientScopeError,
   verifyAccessTokenRequest,
@@ -154,4 +154,4 @@ export function createResourceAuth(options: ResourceAuthOptions) {
   };
 }
 
-export type { ResourceAuthOptions } from "@/utils/interface";
+export type { ResourceAuthOptions } from "@/modules/auth/server/interface";

@@ -1,6 +1,6 @@
 import { AuthError } from "@/modules/auth/interface";
 import { assertSessionContinuity } from "@/modules/auth/server/claims";
-import type { AuthSessionBinding, SessionGrantGuardOptions } from "@/utils/interface";
+import type { AuthSessionBinding, SessionGrantGuardOptions } from "@/modules/auth/server/interface";
 
 /** Surround SDK getAccessToken/proxy operations; never implement token refresh here. */
 export function createSessionGrantGuard(options: SessionGrantGuardOptions) {

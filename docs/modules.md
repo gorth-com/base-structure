@@ -6,7 +6,10 @@ See [auth.md](auth.md) for SDK boundaries and breaking legacy removals.
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `modules/auth/client`      | Framework-independent request retry coordination and freshness decisions                                                                      |
 | `modules/auth/server`      | Identity cache/validator, native-session grant guard, revocation predicate, origin checks, native SDK resource verification and signed logout |
-| `modules/http`             | Injected Axios fetcher/caller, validation, safe errors, Web Response conversion                                                               |
+| `modules/http` | HTTP transport exports and shared service errors |
+| `utils/requester`         | `requester()` returns status, headers and parsed data. |
+| `utils/transport`         | `transport()` returns the Web Response with its body unread. |
+| `utils/error`, `utils/response` | HTTP error normalization and Web Response conversion                                                                                    |
 | `modules/desktop`          | Framework-free RPC packets and shortcut validation; not an auth engine                                                                        |
 | `modules/common`           | Supabase admin/client/realtime/upload helpers                                                                                                 |
 | `modules/supabase/next`    | Supabase SSR integration                                                                                                                      |
@@ -63,7 +66,7 @@ Better Auth remains an external host peer; `cores/auth/*` remains blocked.
 | `modules/database/postgres` | `createPostgresPool`                                                    | Node-only explicit factory call; no eager connection on import                                           |
 | `modules/desktop`           | `releaseVersion`, `isNewerRelease`, `parseRelease`, proxy schema/config | Artifact trust/signatures, download/install, OS state and credentials                                    |
 | `modules/desktop`           | `resolveDesktopRpcPolicy`                                               | Forge/env/socket lifecycle, IPC origin/frame checks and renderer boundaries                              |
-| `utils/normalization`       | `parseHttpEndpoint`, `parseByteCount`, `parseEpochMilliseconds`         | Destination allowlists and application-specific defaults; display formatters remain separate             |
+| `utils/formatter`           | `parseHttpEndpoint`, `parseByteCount`                                  | Destination allowlists and application-specific defaults |
 
 ```ts
 import { genericOAuth } from "better-auth/plugins/generic-oauth";

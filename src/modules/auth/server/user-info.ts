@@ -1,7 +1,7 @@
 import { AuthError } from "@/modules/auth/interface";
 import { createIdentityCache } from "@/modules/auth/server/identity-cache";
 import { oauthUserInfoSchema, type OAuthUserInfo } from "@/modules/auth/server/claims";
-import type { IdentityCacheOptions, IdentityCacheInput } from "@/utils/interface";
+import type { IdentityCacheOptions, IdentityCacheInput } from "@/modules/auth/server/interface";
 
 export interface UserInfoCacheOptions<Profile extends { sub: string }> extends Omit<
   IdentityCacheOptions<Profile>,

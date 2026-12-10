@@ -1,4 +1,4 @@
-import { formatResponseHeaders } from "@/utils/formatter";
+import { formatResponseHeaders } from "./formatter";
 import type { WebResponseOptions } from "@/utils/interface";
 
 /** Keep the upstream body and Set-Cookie values, dropping transport headers. */

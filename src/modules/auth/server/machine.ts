@@ -1,5 +1,5 @@
 import { AuthError } from "@/modules/auth/interface";
-import { parseHttpEndpoint } from "@/utils/normalization";
+import { parseHttpEndpoint } from "@/utils/formatter";
 import { clientCredentialsTokenRequest, mergeScopes } from "better-auth/oauth2";
 import { z } from "zod";
 

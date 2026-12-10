@@ -1,4 +1,4 @@
-import type { CallerErrorOptions } from "@/utils/interface";
+import type { CallerErrorOptions } from "./interface";
 import { BetterFetchError } from "@better-fetch/fetch";
 
 export class CallerError extends Error {

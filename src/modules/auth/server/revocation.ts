@@ -1,5 +1,5 @@
 import { AuthError } from "@/modules/auth/interface";
-import type { AuthRevocation, AuthRevocationIdentity } from "@/utils/interface";
+import type { AuthRevocation, AuthRevocationIdentity } from "@/modules/auth/server/interface";
 
 /** Both sid/sub must match when supplied. Subject-only events use iat's entire second. */
 export function matchesAuthRevocation(

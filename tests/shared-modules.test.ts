@@ -31,8 +31,7 @@ import {
 import {
   parseHttpEndpoint,
   parseByteCount,
-  parseEpochMilliseconds,
-} from "../src/utils/normalization.ts";
+} from "../src/utils/formatter.ts";
 import { ServiceError, serviceFailure } from "../src/modules/http/failure.ts";
 import { z } from "zod";
 
@@ -355,7 +354,7 @@ test("proxy serialization and desktop startup policy reject injected rules and p
   assert.equal(resolveDesktopRpcPolicy().endpoint, "/trpc");
 });
 
-test("pure endpoint/byte/time normalization rejects unsafe or ambiguous input", () => {
+test("endpoint and byte count normalization rejects unsafe or ambiguous input", () => {
   assert.equal(
     parseHttpEndpoint("http://127.0.0.1:1234", { allowLoopbackHttp: true }).hostname,
     "127.0.0.1",
@@ -368,7 +367,6 @@ test("pure endpoint/byte/time normalization rejects unsafe or ambiguous input", 
     assert.throws(() => parseHttpEndpoint(value));
   assert.equal(parseByteCount("2048"), 2048);
   assert.throws(() => parseByteCount("2MB"));
-  assert.throws(() => parseEpochMilliseconds("invalid date"));
 });
 
 test("machine grants use the native SDK and transport-neutral DTOs reject malformed responses", async () => {
