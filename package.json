@@ -1,6 +1,6 @@
 {
   "name": "@gorth-com/structure",
-  "version": "0.0.0-beta.2",
+  "version": "0.0.0-beta.3",
   "description": "TypeScript infrastructure for HTTP clients, authentication coordination, Supabase, and database integrations in the gorth-io ecosystem.",
   "type": "module",
   "author": "Gorthenburg",
